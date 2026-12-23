@@ -16630,12 +16630,8 @@ static int test_shape_mask(Display *display)
     XShapeCombineMask(display, window, ShapeBounding, 0, 0, mask, ShapeSet);
     CHECK(XFillRectangle(display, window, gc, 0, 0, W, H),
           "shape: post-combine cached-GC fill failed");
-    XImage *cacheCheck1 =
-        XGetImage(display, window, 0, 0, W, H, AllPlanes, ZPixmap);
-    CHECK(cacheCheck1, "shape: post-combine cache-check XGetImage failed");
-    CHECK(XGetPixel(cacheCheck1, 1, 1) == after,
+    CHECK(pixel_at(display, window, 1, 1) == after,
           "shape: XShapeCombineMask poisoned SDL draw state cache");
-    XDestroyImage(cacheCheck1);
 
     /* Seed the draw cache with the red GC via an inside-mask fill. */
     CHECK(XFillRectangle(display, window, gc, 0, 0, HOLE_X, HOLE_Y),
@@ -16643,12 +16639,8 @@ static int test_shape_mask(Display *display)
     XShapeOffsetShape(display, window, ShapeBounding, 1, 0);
     CHECK(XFillRectangle(display, window, gc, 0, 0, W, H),
           "shape: post-offset cached-GC fill failed");
-    XImage *cacheCheck2 =
-        XGetImage(display, window, 0, 0, W, H, AllPlanes, ZPixmap);
-    CHECK(cacheCheck2, "shape: post-offset cache-check XGetImage failed");
-    CHECK(XGetPixel(cacheCheck2, 2, 1) == after,
+    CHECK(pixel_at(display, window, HOLE_X, HOLE_Y) == after,
           "shape: XShapeOffsetShape poisoned SDL draw state cache");
-    XDestroyImage(cacheCheck2);
 
     XFreePixmap(display, smallMask);
     XFreePixmap(display, sparseMask);
