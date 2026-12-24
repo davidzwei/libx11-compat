@@ -16623,17 +16623,28 @@ static int test_shape_mask(Display *display)
           "shape: hole still preserved after mask removed");
     XDestroyImage(readback2);
 
-    /* repaintBoundingMask mutates the renderer's SDL draw color to black.
-     * Reusing the same unmodified GC afterwards must still draw red instead of
-     * inheriting black from a stale SDL draw-state cache entry.
+    /* repaintBoundingMask paints the masked-out area black. Reusing the same
+     * unmodified GC afterwards must still draw red, not black left behind by a
+     * stale SDL draw-state cache entry.
      */
+    GC otherGC = XCreateGC(display, window, 0, NULL);
+    CHECK(otherGC, "shape: cache-check GC creation failed");
+    XSetForeground(display, otherGC, blue);
+    CHECK(XFillRectangle(display, window, otherGC, 0, 0, W, H),
+          "shape: pre-combine contrast fill failed");
+    XFreeGC(display, otherGC);
+    CHECK(XFillRectangle(display, window, gc, 0, 0, 1, 1),
+          "shape: pre-combine cache-seed fill failed");
     XShapeCombineMask(display, window, ShapeBounding, 0, 0, mask, ShapeSet);
     CHECK(XFillRectangle(display, window, gc, 0, 0, W, H),
           "shape: post-combine cached-GC fill failed");
     CHECK(pixel_at(display, window, 1, 1) == after,
           "shape: XShapeCombineMask poisoned SDL draw state cache");
 
-    /* Seed the draw cache with the red GC via an inside-mask fill. */
+    /* Seed the draw cache with the red GC. The rectangle must avoid the hole:
+     * a fill that restores masked pixels invalidates the cache, and the check
+     * below would then pass without the fix.
+     */
     CHECK(XFillRectangle(display, window, gc, 0, 0, HOLE_X, HOLE_Y),
           "shape: pre-offset cache-seed fill failed");
     XShapeOffsetShape(display, window, ShapeBounding, 1, 0);
